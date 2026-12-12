@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Para hareketleri{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Para hareketleri</h1><p>Tahsilat, ödeme, masraf ve virmanlar.</p></div>
+  <div class="actions">
+    <a class="btn" href="?{{ querystring }}&format=csv">{% icon "download" %}Excel'e aktar</a>
+    {% if can_edit %}
+    <a class="btn btn-in" href="{% url 'finance:transaction_create' 'collection' %}">{% icon "hand-coins" %}Tahsilat</a>
+    <a class="btn btn-out" href="{% url 'finance:transaction_create' 'payment' %}">{% icon "banknote" %}Ödeme</a>
+    <a class="btn" href="{% url 'finance:transaction_create' 'expense' %}">{% icon "receipt" %}Masraf</a>
+    <a class="btn" href="{% url 'finance:transaction_create' 'income' %}">{% icon "plus" %}Diğer gelir</a>
+    {% endif %}
+  </div>
+</div>
+<section class="sheet flush">
+  <form method="get" class="filters">
+    <div class="field grow"><label for="q">Ara</label><input id="q" name="q" value="{{ g.q }}" placeholder="Açıklama veya cari"></div>
+    <div class="field"><label for="hesap">Hesap</label><select id="hesap" name="hesap" class="js-autosubmit"><option value="">Tümü</option>{% for a in accounts %}<option value="{{ a.pk }}"{% if g.hesap == a.pk|stringformat:"s" %} selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="tur">Tür</label><select id="tur" name="tur" class="js-autosubmit"><option value="">Tümü</option>{% for v, l in kinds %}<option value="{{ v }}"{% if g.tur == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="b">Başlangıç</label><input id="b" type="date" name="baslangic" value="{{ g.baslangic }}"></div>
+    <div class="field"><label for="e">Bitiş</label><input id="e" type="date" name="bitis" value="{{ g.bitis }}"></div>
+    <button class="btn" type="submit">Filtrele</button>
+  </form>
+  {% if page.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Tarih</th><th>İşlem</th><th>Hesap</th><th>Cari / kategori</th><th class="r">Giriş</th><th class="r">Çıkış</th><th></th></tr></thead>
+    <tbody>{% for t in page %}
+    <tr>
+      <td class="num">{{ t.date|date:"d.m.Y" }}</td>
+      <td><span class="tag tag-{{ t.direction }}">{{ t.get_kind_display }}</span>{% if t.description %}<span class="sub">{{ t.description }}</span>{% endif %}</td>
+      <td>{{ t.account.name }}<span class="sub">{{ t.method_label }}</span></td>
+      <td>{% if t.contact %}<a href="{% url 'contacts:detail' t.contact_id %}">{{ t.contact.name }}</a>{% elif t.category %}{{ t.category.name }}{% endif %}{% if t.invoice %}<span class="sub"><a class="data" href="{% url 'invoices:detail' t.invoice_id %}">{{ t.invoice.number }}</a></span>{% endif %}</td>
+      <td class="r num pos">{% if t.direction == "in" %}{{ t.amount|tl }}{% endif %}</td>
+      <td class="r num neg">{% if t.direction == "out" %}{{ t.amount|tl }}{% endif %}</td>
+      <td class="r">{% if can_edit %}<a class="icon-btn danger" href="{% url 'finance:transaction_delete' t.pk %}" title="Sil">{% icon "trash-2" %}</a>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pager.html" %}
+  {% else %}<div class="empty">{% icon "arrow-left-right" %}<p>Bu filtrelerle hareket bulunamadı.</p></div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Silme onayı{% endblock %}
+{% block content %}
+<div class="sheet narrow">
+  <h1>Silinsin mi?</h1>
+  <p><strong>{{ object }}</strong> kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+  <form method="post" class="form-actions">{% csrf_token %}
+    <button type="submit" class="btn btn-out">{% icon "trash-2" %}Kalıcı olarak sil</button>
+    <a href="{{ cancel_url }}" class="btn btn-ghost">Vazgeç</a>
+  </form>
+</div>
+{% endblock %}

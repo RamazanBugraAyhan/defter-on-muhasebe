@@ -1,0 +1,13 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Hesap aç{% endblock %}
+{% block form %}
+<h2>Hesap açın</h2>
+<p class="sub">İşletmenizi ekleyin, ilk faturanızı dakikalar içinde kesin.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <button type="submit" class="btn btn-primary">Hesabı oluştur</button>
+</form>
+<p class="muted auth-alt">Zaten hesabınız var mı? <a href="{% url 'accounts:login' %}">Giriş yapın</a></p>
+{% endblock %}

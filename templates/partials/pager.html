@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  {% if page.has_previous %}<a class="btn btn-sm" href="?{{ querystring }}&sayfa={{ page.previous_page_number }}">Önceki</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Sayfa {{ page.number }} / {{ page.paginator.num_pages }} ({{ page.paginator.count }} kayıt)</span>
+  {% if page.has_next %}<a class="btn btn-sm" href="?{{ querystring }}&sayfa={{ page.next_page_number }}">Sonraki</a>{% else %}<span></span>{% endif %}
+</div>
+{% endif %}

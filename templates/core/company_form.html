@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ title }}</h1><p>Bu bilgiler fatura çıktılarında ve ekstrelerde görünür. Vergi numarası ve IBAN şifreli saklanır.</p></div></div>
+<form method="post" class="sheet medium" novalidate>{% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Kaydet</button></div>
+</form>
+{% endblock %}

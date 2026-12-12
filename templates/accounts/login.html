@@ -1,0 +1,15 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Giriş{% endblock %}
+{% block form %}
+<h2>Tekrar hoş geldiniz</h2>
+<p class="sub">Hesabınıza giriş yapın.</p>
+{% if request.GET.zaman_asimi %}<div class="notice-timeout" role="status">Uzun süre işlem yapılmadığı için güvenliğiniz gereği oturumunuz kapatıldı. Lütfen yeniden giriş yapın.</div>{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="btn btn-primary">Giriş yap</button>
+</form>
+<p class="muted auth-alt">Hesabınız yok mu? <a href="{% url 'accounts:register' %}">Ücretsiz hesap açın</a></p>
+{% endblock %}

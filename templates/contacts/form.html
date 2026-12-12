@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ title }}</h1><p>Vergi numarası, IBAN ve notlar veritabanında şifreli saklanır.</p></div></div>
+<form method="post" class="sheet medium" novalidate>{% csrf_token %}
+  {% include "partials/form_fields.html" with wide_fields="name address notes" %}
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Kaydet</button><a class="btn btn-ghost" href="{% if object %}{% url 'contacts:detail' object.pk %}{% else %}{% url 'contacts:list' %}{% endif %}">Vazgeç</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ title|capfirst }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ title|capfirst }}</h1><p>{% if kind == "sales" %}Müşteriye kestiğiniz faturayı kalem kalem girin. Numara boş kalırsa sıradaki numara verilir.{% else %}Tedarikçiden gelen faturayı girin. İsterseniz PDF'ini veya e-Fatura XML'ini ekleyin.{% endif %}</p></div></div>
+<form method="post" enctype="multipart/form-data" novalidate id="invoice-form" data-price-key="{{ price_key }}">
+  {% csrf_token %}
+  {{ form.kind }}
+  <section class="sheet">
+    {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="form-grid-3">
+      {% include "partials/field.html" with field=form.contact %}
+      {% include "partials/field.html" with field=form.issue_date %}
+      {% include "partials/field.html" with field=form.due_date %}
+      {% include "partials/field.html" with field=form.number %}
+      {% include "partials/field.html" with field=form.doc_type %}
+      {% include "partials/field.html" with field=form.category %}
+    </div>
+  </section>
+
+  <section class="sheet">
+    <div class="sheet-head"><h2>Kalemler</h2><button type="button" class="btn btn-sm" id="add-line">{% icon "plus" %}Kalem ekle</button></div>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<ul class="errorlist nonfield">{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="table-wrap"><table class="table lines">
+      <thead><tr><th class="c-product">Ürün / hizmet</th><th class="c-desc">Açıklama</th><th class="c-qty">Miktar</th><th class="c-unit">Birim</th><th class="c-price">Birim fiyat</th><th class="c-disc">İsk. %</th><th class="c-vat">KDV %</th><th class="c-total">Toplam</th><th class="c-del"></th></tr></thead>
+      <tbody id="line-body">
+        {% for f in formset %}{% include "invoices/_line.html" %}{% endfor %}
+      </tbody>
+    </table></div>
+    <template id="line-template">{% with f=formset.empty_form %}{% include "invoices/_line.html" %}{% endwith %}</template>
+
+    <div class="cols-2 mt">
+      <div>
+        {% include "partials/field.html" with field=form.description %}
+        {% include "partials/field.html" with field=form.notes %}
+        {% include "partials/field.html" with field=form.file %}
+        {% if form.remove_file %}{% include "partials/field.html" with field=form.remove_file %}{% endif %}
+        {% if invoice.attachment %}<p class="muted">Mevcut belge: {{ invoice.attachment_name }}</p>{% endif %}
+        <details class="more"><summary>e-Fatura bilgisi</summary>{% include "partials/field.html" with field=form.ettn %}</details>
+      </div>
+      <div class="totals">
+        <ul class="ledger">
+          <li><span class="k">Ara toplam</span><span class="v" id="t-sub">0,00</span></li>
+          <li><span class="k">İskonto</span><span class="v" id="t-disc">0,00</span></li>
+          <li><span class="k">KDV</span><span class="v" id="t-vat">0,00</span></li>
+          <li class="total"><span class="k">Genel toplam</span><span class="v" id="t-total">0,00</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <div class="form-actions sticky-actions">
+    <button class="btn btn-primary" type="submit">{% icon "check" %}Faturayı kaydet</button>
+    <a class="btn btn-ghost" href="{% if invoice %}{% url 'invoices:detail' invoice.pk %}{% elif kind == 'sales' %}{% url 'invoices:list' 'satis' %}{% else %}{% url 'invoices:list' 'alis' %}{% endif %}">Vazgeç</a>
+  </div>
+</form>
+<datalist id="vat-list"><option value="0"><option value="1"><option value="10"><option value="20"></datalist>
+<datalist id="unit-list">{% for u in units %}<option value="{{ u }}">{% endfor %}</datalist>
+{{ product_data|json_script:"product-data" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/invoice_form.js' %}?v={{ V }}"></script>{% endblock %}

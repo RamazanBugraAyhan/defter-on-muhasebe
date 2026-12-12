@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% block body_class %}print-page{% endblock %}
+{% block shell %}
+<div class="print-bar"><button class="btn btn-primary js-print" type="button">{% icon "printer" %}Yazdır / PDF kaydet</button><a class="btn" href="{% url 'invoices:detail' invoice.pk %}">Geri dön</a></div>
+<article class="paper">
+  <div class="p-head">
+    <div>
+      <h1>{{ company.name }}</h1>
+      <div class="muted">{{ company.address|linebreaksbr }}</div>
+      <div class="muted">{% if company.tax_office %}{{ company.tax_office }} V.D. {% endif %}{{ company.tax_number }}</div>
+      <div class="muted">{{ company.phone }} {{ company.email }}</div>
+    </div>
+    <div class="r">
+      <div class="p-title">{% if invoice.status == "cancelled" %}İPTAL EDİLMİŞ {% endif %}{% if invoice.kind == "sales" %}SATIŞ FATURASI{% else %}ALIŞ FATURASI{% endif %}</div>
+      <table class="p-meta"><tr><td>Fatura no</td><td class="num">{{ invoice.number }}</td></tr><tr><td>Tarih</td><td>{{ invoice.issue_date|date:"d.m.Y" }}</td></tr>{% if invoice.due_date %}<tr><td>Vade</td><td>{{ invoice.due_date|date:"d.m.Y" }}</td></tr>{% endif %}{% if invoice.ettn %}<tr><td>ETTN</td><td class="num">{{ invoice.ettn }}</td></tr>{% endif %}</table>
+    </div>
+  </div>
+  <div class="p-parties">
+    <div class="p-box"><div class="t">{% if invoice.kind == "sales" %}Sayın{% else %}Satıcı{% endif %}</div><strong>{{ invoice.contact.name }}</strong><div>{{ invoice.contact.address }} {{ invoice.contact.city }}</div><div>{% if invoice.contact.tax_office %}{{ invoice.contact.tax_office }} V.D. {% endif %}{{ invoice.contact.tax_number }}</div></div>
+    <div class="p-box"><div class="t">Ödenecek tutar</div><strong class="big">{{ invoice.total|tl }} ₺</strong>{% if company.iban and invoice.kind == "sales" %}<div class="num">IBAN: {{ company.iban }}</div>{% endif %}</div>
+  </div>
+  <table>
+    <thead><tr><th>#</th><th>Açıklama</th><th class="r">Miktar</th><th class="r">Birim fiyat</th><th class="r">İsk.</th><th class="r">KDV</th><th class="r">Tutar</th></tr></thead>
+    <tbody>{% for l in lines %}<tr><td>{{ forloop.counter }}</td><td>{{ l.description }}</td><td class="r">{{ l.quantity|qty }} {{ l.unit }}</td><td class="r num">{{ l.unit_price|tl }}</td><td class="r">{% if l.discount_rate %}%{{ l.discount_rate|qty }}{% endif %}</td><td class="r">%{{ l.vat_rate|qty }}</td><td class="r num">{{ l.net|tl }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <div class="p-totals"><table>
+    <tr><td>Ara toplam</td><td class="r num">{{ invoice.subtotal|tl }} ₺</td></tr>
+    {% if invoice.discount_total %}<tr><td>İskonto</td><td class="r num">−{{ invoice.discount_total|tl }} ₺</td></tr>{% endif %}
+    {% for v in invoice.vat_breakdown %}<tr><td>Hesaplanan KDV %{{ v.rate|qty }}</td><td class="r num">{{ v.vat|tl }} ₺</td></tr>{% endfor %}
+    <tr class="grand"><td>Genel toplam</td><td class="r num">{{ invoice.total|tl }} ₺</td></tr>
+  </table></div>
+  {% if company.invoice_note and invoice.kind == "sales" %}<p class="p-foot">{{ company.invoice_note|linebreaksbr }}</p>{% endif %}
+</article>
+{% endblock %}

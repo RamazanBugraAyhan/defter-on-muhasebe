@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Gelir/gider kategorileri{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Gelir/gider kategorileri</h1><p>Kâr-zarar raporu bu kategorilere göre gruplanır.</p></div></div>
+<div class="cols-3">
+  <section class="sheet flush"><div class="sheet-head"><h2>Gelir</h2></div>
+    <table class="table"><tbody>{% for c in income %}<tr><td>{{ c.name }}</td><td class="r">{% if can_edit %}<a class="icon-btn danger" href="{% url 'finance:category_delete' c.pk %}" title="Sil">{% icon "trash-2" %}</a>{% endif %}</td></tr>{% endfor %}</tbody></table></section>
+  <section class="sheet flush"><div class="sheet-head"><h2>Gider</h2></div>
+    <table class="table"><tbody>{% for c in expense %}<tr><td>{{ c.name }}</td><td class="r">{% if can_edit %}<a class="icon-btn danger" href="{% url 'finance:category_delete' c.pk %}" title="Sil">{% icon "trash-2" %}</a>{% endif %}</td></tr>{% endfor %}</tbody></table></section>
+  {% if can_edit %}
+  <section class="sheet"><h2>Kategori ekle</h2>
+    <form method="post" class="mt" novalidate>{% csrf_token %}{% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}<button class="btn btn-primary" type="submit">{% icon "plus" %}Ekle</button></form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

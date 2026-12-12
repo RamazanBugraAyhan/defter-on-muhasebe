@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Raporlar{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Raporlar</h1><p>{{ start|date:"j F Y" }} ile {{ end|date:"j F Y" }} arası</p></div>
+  <div class="actions">
+    <div class="seg">{% for k, v in presets.items %}<a href="?donem={{ k }}" class="{% if preset == k %}on{% endif %}">{{ v }}</a>{% endfor %}</div>
+    <form method="get" class="actions">
+      <input type="date" name="baslangic" value="{{ start|date:'Y-m-d' }}" aria-label="Başlangıç">
+      <input type="date" name="bitis" value="{{ end|date:'Y-m-d' }}" aria-label="Bitiş">
+      <button class="btn" type="submit">Uygula</button>
+    </form>
+  </div>
+</div>
+
+<div class="cols-2">
+  <section class="sheet">
+    <div class="sheet-head"><h2>Kâr-zarar</h2><span class="muted">KDV hariç; faturalar ve masraflar</span></div>
+    <ul class="ledger">
+      <li class="group"><span class="k"><strong>Gelirler</strong></span><span class="v pos">{{ pl.income_total|tl }} ₺</span></li>
+      {% for name, v in pl.income %}<li class="indent"><span class="k">{{ name }}</span><span class="v">{{ v|tl }} ₺</span></li>{% empty %}<li class="indent muted">Kayıt yok</li>{% endfor %}
+      <li class="group"><span class="k"><strong>Giderler</strong></span><span class="v neg">{{ pl.expense_total|tl }} ₺</span></li>
+      {% for name, v in pl.expense %}<li class="indent"><span class="k">{{ name }}</span><span class="v">{{ v|tl }} ₺</span></li>{% empty %}<li class="indent muted">Kayıt yok</li>{% endfor %}
+      <li class="total"><span class="k">Net kâr{% if pl.margin is not None %} <span class="muted">(%{{ pl.margin }} marj)</span>{% endif %}</span><span class="v {{ pl.net|sign_class }}">{{ pl.net|tl }} ₺</span></li>
+    </ul>
+  </section>
+  <div class="stack">
+    <section class="sheet">
+      <div class="sheet-head"><h2>KDV özeti</h2><span class="muted">Beyanname öncesi kontrol için</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Oran</th><th class="r">Satış matrahı</th><th class="r">Hesaplanan</th><th class="r">Alış matrahı</th><th class="r">İndirilecek</th></tr></thead>
+        <tbody>{% for r in vat.rows %}<tr><td>%{{ r.rate|qty }}</td><td class="r num">{{ r.sales_base|tl }}</td><td class="r num">{{ r.sales_vat|tl }}</td><td class="r num">{{ r.purchase_base|tl }}</td><td class="r num">{{ r.purchase_vat|tl }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">Bu dönemde fatura yok.</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <ul class="ledger mt">
+        <li><span class="k">Hesaplanan KDV</span><span class="v">{{ vat.calculated|tl }} ₺</span></li>
+        <li><span class="k">İndirilecek KDV</span><span class="v">{{ vat.deductible|tl }} ₺</span></li>
+        <li class="total"><span class="k">{% if vat.payable >= 0 %}Ödenecek KDV{% else %}Devreden KDV{% endif %}</span><span class="v">{{ vat.payable|tl }} ₺</span></li>
+      </ul>
+    </section>
+    <section class="sheet">
+      <div class="sheet-head"><h2>Dönem hareketleri</h2></div>
+      <ul class="ledger">
+        <li><span class="k">Satış faturaları (KDV dahil)</span><span class="v">{{ summary.sales|tl }} ₺</span></li>
+        <li><span class="k">Alış faturaları (KDV dahil)</span><span class="v">{{ summary.purchases|tl }} ₺</span></li>
+        <li><span class="k">Tahsilatlar</span><span class="v pos">{{ summary.collections|tl }} ₺</span></li>
+        <li><span class="k">Ödemeler</span><span class="v neg">{{ summary.payments|tl }} ₺</span></li>
+        <li><span class="k">Masraflar</span><span class="v neg">{{ summary.expenses|tl }} ₺</span></li>
+        <li><span class="k">Diğer gelirler</span><span class="v pos">{{ summary.other_income|tl }} ₺</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<div class="cols-2 mt">
+  <section class="sheet flush">
+    <div class="sheet-head"><h2>Alacak yaşlandırma</h2><span class="muted">Bugün itibarıyla</span></div>
+    <table class="table"><tbody>{% for b in aging_rec %}<tr><td>{{ b.label }}</td><td class="r num">{{ b.amount|tl }} ₺</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="sheet flush">
+    <div class="sheet-head"><h2>Borç yaşlandırma</h2><span class="muted">Bugün itibarıyla</span></div>
+    <table class="table"><tbody>{% for b in aging_pay %}<tr><td>{{ b.label }}</td><td class="r num">{{ b.amount|tl }} ₺</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+
+<div class="cols-2 mt">
+  <section class="sheet flush">
+    <div class="sheet-head"><h2>Müşteri sıralaması</h2><span class="muted">Satış tutarına göre</span></div>
+    <table class="table"><tbody>{% for t in top_customers %}<tr><td><a class="row-link" href="{% url 'contacts:detail' t.id %}">{{ t.name }}</a></td><td class="r num">{{ t.total|tl }} ₺</td></tr>{% empty %}<tr><td class="empty">Bu dönemde satış yok.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="sheet flush">
+    <div class="sheet-head"><h2>Tedarikçi sıralaması</h2><span class="muted">Alış tutarına göre</span></div>
+    <table class="table"><tbody>{% for t in top_suppliers %}<tr><td><a class="row-link" href="{% url 'contacts:detail' t.id %}">{{ t.name }}</a></td><td class="r num">{{ t.total|tl }} ₺</td></tr>{% empty %}<tr><td class="empty">Bu dönemde alış yok.</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+{% endblock %}

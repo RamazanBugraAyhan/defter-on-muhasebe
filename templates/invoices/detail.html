@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ invoice.get_kind_display }} faturası</h1><p><a href="{% url 'invoices:list' slug %}">{% if invoice.kind == "sales" %}Satış faturaları{% else %}Alış faturaları{% endif %}</a> içinde</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'invoices:print' invoice.pk %}">{% icon "printer" %}Yazdır / PDF</a>
+    {% if invoice.attachment %}<a class="btn" href="{% url 'invoices:file' invoice.pk %}">{% icon "paperclip" %}Belgeyi indir</a>{% endif %}
+    {% if can_edit and invoice.status == "active" %}
+      <a class="btn" href="{% url 'invoices:edit' invoice.pk %}">{% icon "pencil" %}Düzenle</a>
+      {% if not invoice.paid_amount %}
+      <form method="post" action="{% url 'invoices:cancel' invoice.pk %}">{% csrf_token %}<button class="btn btn-ghost" type="submit">{% icon "ban" %}İptal et</button></form>
+      <a class="icon-btn danger" href="{% url 'invoices:delete' invoice.pk %}" title="Sil">{% icon "trash-2" %}</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="cols">
+  <div class="stack">
+    <section class="sheet stamp-wrap">
+      {% if invoice.payment_state == "paid" %}<div class="stamp"{% if request.GET.odendi %} data-animate{% endif %}>{% if invoice.kind == "sales" %}TAHSİL EDİLDİ{% else %}ÖDENDİ{% endif %}</div>{% endif %}
+      {% if invoice.status == "cancelled" %}<div class="stamp cancelled">İPTAL</div>{% endif %}
+      <div class="doc-head">
+        <div>
+          <div class="doc-no">{{ invoice.number }}</div>
+          <h2 class="doc-party"><a href="{% url 'contacts:detail' invoice.contact_id %}">{{ invoice.contact.name }}</a></h2>
+          {% if invoice.description %}<p class="muted">{{ invoice.description }}</p>{% endif %}
+        </div>
+        <div class="doc-total"><span class="muted">Genel toplam</span><div class="val">{{ invoice.total|tl }} ₺</div></div>
+      </div>
+      <dl class="doc-meta">
+        <div><dt>Fatura tarihi</dt><dd>{{ invoice.issue_date|date:"d.m.Y" }}</dd></div>
+        <div><dt>Vade</dt><dd class="{% if invoice.is_overdue %}neg{% endif %}">{{ invoice.due_date|date:"d.m.Y"|default:"-" }}</dd></div>
+        <div><dt>Belge tipi</dt><dd>{{ invoice.get_doc_type_display }}</dd></div>
+        <div><dt>Kategori</dt><dd>{{ invoice.category.name }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="sheet flush">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Açıklama</th><th class="r">Miktar</th><th class="r">Birim fiyat</th><th class="r">İsk.</th><th class="r">KDV</th><th class="r">Toplam</th></tr></thead>
+        <tbody>{% for l in lines %}
+          <tr><td>{{ l.description }}{% if l.product %}<span class="sub data">{{ l.product.code }}</span>{% endif %}</td>
+          <td class="r num">{{ l.quantity|qty }} {{ l.unit }}</td><td class="r num">{{ l.unit_price|tl }}</td>
+          <td class="r num">{% if l.discount_rate %}%{{ l.discount_rate|qty }}{% endif %}</td><td class="r num">%{{ l.vat_rate|qty }}</td>
+          <td class="r num">{{ l.line_total|tl }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+      <div class="totals-pad">
+        <div class="totals"><ul class="ledger">
+          <li><span class="k">Ara toplam</span><span class="v">{{ invoice.subtotal|tl }} ₺</span></li>
+          {% if invoice.discount_total %}<li><span class="k">İskonto</span><span class="v">−{{ invoice.discount_total|tl }} ₺</span></li>{% endif %}
+          {% for v in invoice.vat_breakdown %}<li><span class="k">KDV %{{ v.rate|qty }} <span class="muted">({{ v.base|tl }} üzerinden)</span></span><span class="v">{{ v.vat|tl }} ₺</span></li>{% endfor %}
+          <li class="total"><span class="k">Genel toplam</span><span class="v">{{ invoice.total|tl }} ₺</span></li>
+        </ul></div>
+      </div>
+    </section>
+    {% if invoice.notes %}<section class="sheet"><h3>Özel not</h3><p class="mt-s">{{ invoice.notes|linebreaksbr }}</p></section>{% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="sheet">
+      <div class="sheet-head"><h2>{% if invoice.kind == "sales" %}Tahsilat{% else %}Ödeme{% endif %}</h2><span class="tag tag-{{ invoice.payment_state }}">{{ invoice.payment_state_label }}</span></div>
+      <ul class="ledger">
+        <li><span class="k">{% if invoice.kind == "sales" %}Tahsil edilen{% else %}Ödenen{% endif %}</span><span class="v pos">{{ invoice.paid_amount|tl }} ₺</span></li>
+        <li class="total"><span class="k">Kalan</span><span class="v">{{ invoice.remaining|tl }} ₺</span></li>
+      </ul>
+      {% if invoice.total %}<div class="progress"><span data-progress="{% widthratio invoice.paid_amount invoice.total 1000 %}e-3"></span></div>{% endif %}
+      {% if payment_form %}
+      <form method="post" action="{% url 'invoices:pay' invoice.pk %}" class="mt" novalidate>{% csrf_token %}
+        <div class="form-grid">
+          {% include "partials/field.html" with field=payment_form.amount %}
+          {% include "partials/field.html" with field=payment_form.date %}
+          {% include "partials/field.html" with field=payment_form.account %}
+          {% include "partials/field.html" with field=payment_form.method %}
+        </div>
+        {% include "partials/field.html" with field=payment_form.description %}
+        <button class="btn {% if invoice.kind == 'sales' %}btn-in{% else %}btn-primary{% endif %}" type="submit">{% icon "check" %}{% if invoice.kind == "sales" %}Tahsilatı kaydet{% else %}Ödemeyi kaydet{% endif %}</button>
+      </form>
+      {% endif %}
+    </section>
+    {% if payments %}
+    <section class="sheet flush">
+      <div class="sheet-head"><h2>Hareketler</h2></div>
+      <table class="table"><tbody>{% for p in payments %}<tr><td class="num">{{ p.date|date:"d.m.Y" }}</td><td>{{ p.account.name }}<span class="sub">{{ p.method_label }}</span></td><td class="r num">{{ p.amount|tl }} ₺</td>
+        <td class="r">{% if can_edit %}<a class="icon-btn danger" href="{% url 'finance:transaction_delete' p.pk %}" title="Hareketi sil">{% icon "trash-2" %}</a>{% endif %}</td></tr>{% endfor %}</tbody></table>
+    </section>
+    {% endif %}
+    <p class="muted small">Oluşturan: {{ invoice.created_by|default:"-" }}, {{ invoice.created_at|date:"d.m.Y H:i" }}</p>
+  </div>
+</div>
+{% endblock %}

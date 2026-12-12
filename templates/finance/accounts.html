@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Kasa ve bankalar{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Kasa ve bankalar</h1><p>Toplam nakit (kredi kartları hariç): <strong>{{ total|tl }} ₺</strong></p></div>
+  {% if can_edit %}<div class="actions"><a class="btn" href="{% url 'finance:transfer' %}">{% icon "arrow-left-right" %}Virman</a><a class="btn btn-primary" href="{% url 'finance:account_create' %}">{% icon "plus" %}Yeni hesap</a></div>{% endif %}
+</div>
+<section class="sheet flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Hesap</th><th>Tür</th><th>IBAN</th><th class="r">Açılış</th><th class="r">Güncel bakiye</th><th></th></tr></thead>
+  <tbody>{% for a in accounts %}
+    <tr><td><a class="row-link" href="{% url 'finance:transactions' %}?hesap={{ a.pk }}">{{ a.name }}</a>{% if a.bank_name %}<span class="sub">{{ a.bank_name }}</span>{% endif %}{% if not a.is_active %}<span class="sub">Pasif</span>{% endif %}</td>
+    <td>{% if a.kind == "cash" %}{% icon "banknote" %}{% elif a.kind == "bank" %}{% icon "landmark" %}{% else %}{% icon "credit-card" %}{% endif %} {{ a.get_kind_display }}</td>
+    <td class="data muted">{{ a.iban|default:"" }}</td>
+    <td class="r num">{{ a.opening_balance|tl }}</td>
+    <td class="r num {{ a.current|sign_class }}"><strong>{{ a.current|tl }} ₺</strong></td>
+    <td class="r">{% if can_edit %}<div class="row-actions"><a class="icon-btn" href="{% url 'finance:account_edit' a.pk %}" title="Düzenle">{% icon "pencil" %}</a><a class="icon-btn danger" href="{% url 'finance:account_delete' a.pk %}" title="Sil">{% icon "trash-2" %}</a></div>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">Henüz hesap yok.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

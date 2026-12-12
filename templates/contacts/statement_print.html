@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ contact.name }} ekstresi{% endblock %}
+{% block body_class %}print-page{% endblock %}
+{% block shell %}
+<div class="print-bar"><button class="btn btn-primary js-print" type="button">{% icon "printer" %}Yazdır / PDF kaydet</button><a class="btn" href="{% url 'contacts:detail' contact.pk %}">Geri dön</a></div>
+<article class="paper">
+  <div class="p-head">
+    <div><h1>Cari hesap ekstresi</h1><div class="muted">{% if start %}{{ start|date:"d.m.Y" }}{% else %}Başlangıçtan{% endif %} – {% if end %}{{ end|date:"d.m.Y" }}{% else %}bugüne{% endif %}</div></div>
+    <div class="r"><strong>{{ company.name }}</strong><div class="muted">{{ company.phone }}</div></div>
+  </div>
+  <div class="p-parties"><div class="p-box"><div class="t">Cari</div><strong>{{ contact.name }}</strong><div>{{ contact.address }} {{ contact.city }}</div><div>{{ contact.tax_office }} {{ contact.tax_number }}</div></div>
+  <div class="p-box"><div class="t">Kapanış bakiyesi</div><strong class="big">{{ st.closing|tl }} ₺</strong><div class="muted">{% if st.closing > 0 %}Firmamıza borcunuz{% elif st.closing < 0 %}Firmamızın size borcu{% else %}Hesap kapalı{% endif %}</div></div></div>
+  <table>
+    <thead><tr><th>Tarih</th><th>İşlem</th><th>Belge</th><th class="r">Borç</th><th class="r">Alacak</th><th class="r">Bakiye</th></tr></thead>
+    <tbody>
+      <tr><td colspan="5">Devir</td><td class="r num">{{ st.opening|tl }}</td></tr>
+      {% for r in st.rows %}<tr><td>{{ r.date|date:"d.m.Y" }}</td><td>{{ r.type }}</td><td>{{ r.ref }}</td><td class="r num">{% if r.debit %}{{ r.debit|tl }}{% endif %}</td><td class="r num">{% if r.credit %}{{ r.credit|tl }}{% endif %}</td><td class="r num">{{ r.balance|tl }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="p-foot">Bu ekstre {{ company.name }} tarafından hazırlanmıştır. Mutabakat için lütfen bakiyeyi kontrol ederek bildiriniz.</p>
+</article>
+{% endblock %}

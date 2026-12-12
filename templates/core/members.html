@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Kullanıcılar ve roller{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Kullanıcılar ve roller</h1><p>Yönetici her şeyi yapar. Muhasebeci kayıt girer ama kullanıcı ve şirket ayarlarına dokunamaz. Görüntüleyici sadece okur.</p></div></div>
+<div class="cols">
+  <section class="sheet flush">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Kullanıcı</th><th>Rol</th><th>Katılım</th><th></th></tr></thead>
+      <tbody>
+      {% for m in items %}
+      <tr>
+        <td><strong>{{ m.user.username }}</strong><span class="sub">{{ m.user.email }}</span></td>
+        <td>
+          <form method="post" action="{% url 'core:member_role' m.pk %}">{% csrf_token %}
+            <select name="role" class="js-autosubmit" aria-label="Rol">{% for v, l in role_choices %}<option value="{{ v }}"{% if v == m.role %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          </form>
+        </td>
+        <td class="muted">{{ m.created_at|date:"d.m.Y" }}</td>
+        <td class="r">{% if m.user != user %}<form method="post" action="{% url 'core:member_remove' m.pk %}">{% csrf_token %}<button class="icon-btn danger" type="submit" title="Şirketten çıkar">{% icon "trash-2" %}</button></form>{% else %}<span class="tag tag-role">Siz</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="sheet">
+    <h2>Kullanıcı ekle</h2>
+    <p class="muted lead">Geçici şifreyi kullanıcıya güvenli bir yoldan iletin; ilk girişte değiştirmesini isteyin.</p>
+    <form method="post" novalidate>{% csrf_token %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <button class="btn btn-primary" type="submit">{% icon "plus" %}Kullanıcıyı ekle</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

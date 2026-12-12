@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if kind == "sales" %}Satış faturaları{% else %}Alış faturaları{% endif %}{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{% if kind == "sales" %}Satış faturaları{% else %}Alış faturaları{% endif %}</h1>
+  <p>Toplam <strong>{{ totals.total|tl }} ₺</strong>, {% if kind == "sales" %}tahsil edilen{% else %}ödenen{% endif %} <strong>{{ totals.paid|tl }} ₺</strong>, kalan <strong>{{ totals.remaining|tl }} ₺</strong>{% if totals.overdue %}, bunun <strong class="neg">{{ totals.overdue|tl }} ₺</strong> kadarı vadesi geçmiş{% endif %}.</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'invoices:export' slug %}?{{ querystring }}">{% icon "download" %}Excel'e aktar</a>
+    {% if can_edit %}<a class="btn {% if kind == 'sales' %}btn-in{% else %}btn-primary{% endif %}" href="{% url 'invoices:create' slug %}">{% icon "plus" %}{% if kind == "sales" %}Satış faturası kes{% else %}Alış faturası gir{% endif %}</a>{% endif %}
+  </div>
+</div>
+<section class="sheet flush">
+  <form method="get" class="filters">
+    <div class="field grow">{{ form.q.label_tag }}{{ form.q }}</div>
+    <div class="field">{{ form.state.label_tag }}{{ form.state }}</div>
+    <div class="field">{{ form.contact.label_tag }}{{ form.contact }}</div>
+    <div class="field">{{ form.start.label_tag }}{{ form.start }}</div>
+    <div class="field">{{ form.end.label_tag }}{{ form.end }}</div>
+    <button class="btn" type="submit">Filtrele</button>
+  </form>
+  {% if page.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Fatura</th><th>Cari</th><th>Tarih</th><th>Vade</th><th class="r">Tutar</th><th class="r">Kalan</th><th>Durum</th></tr></thead>
+    <tbody>{% for i in page %}
+      <tr>
+        <td><a class="row-link data" href="{% url 'invoices:detail' i.pk %}">{{ i.number }}</a><span class="sub">{{ i.get_doc_type_display }}{% if i.attachment %} {% icon "paperclip" "ic-xs" %}{% endif %}</span></td>
+        <td><a href="{% url 'contacts:detail' i.contact_id %}">{{ i.contact.name }}</a><span class="sub">{{ i.category.name }}</span></td>
+        <td class="num">{{ i.issue_date|date:"d.m.Y" }}</td>
+        <td class="num {% if i.is_overdue %}neg{% endif %}">{{ i.due_date|date:"d.m.Y"|default:"-" }}</td>
+        <td class="r num">{{ i.total|tl }}</td>
+        <td class="r num">{% if i.remaining %}{{ i.remaining|tl }}{% else %}<span class="muted">0,00</span>{% endif %}</td>
+        <td><span class="tag tag-{{ i.payment_state }}">{{ i.payment_state_label }}</span></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% include "partials/pager.html" %}
+  {% else %}<div class="empty">{% icon "file-text" %}<p>Bu filtrelerle fatura bulunamadı.</p>{% if can_edit %}<a class="btn btn-primary" href="{% url 'invoices:create' slug %}">{% icon "plus" %}Fatura oluştur</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}

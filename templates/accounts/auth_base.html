@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block shell %}
+<div class="auth">
+  <section class="auth-art">
+    <div class="auth-lines"></div>
+    <a class="brand" href="{% url 'accounts:login' %}"><b>Defter</b><span>ön muhasebe</span></a>
+    <div>
+      <h1>Faturadan kasaya, her kuruş yerli yerinde.</h1>
+      <p>Satış ve alış faturalarını kesin, tahsilatları cari hesaplara işleyin, kasa ve banka bakiyelerinizi tek ekrandan izleyin.</p>
+    </div>
+    <div class="auth-stamp">ŞİFRELİ VE GÜVENDE</div>
+  </section>
+  <section class="auth-form"><div class="box">{% block form %}{% endblock %}</div></section>
+</div>
+{% endblock %}

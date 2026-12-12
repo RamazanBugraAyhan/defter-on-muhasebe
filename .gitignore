@@ -1,0 +1,35 @@
+# Gizli ayarlar ve anahtarlar
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Veritabanı ve yedekleri
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.bak
+
+# Yüklenen dosyalar
+media/
+protected_media/
+
+# Toplanan statik dosyalar
+staticfiles/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Diğer
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

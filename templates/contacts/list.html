@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Cari hesaplar{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Cari hesaplar</h1><p>Toplam alacak <strong class="pos">{{ receivable|tl }} ₺</strong>, toplam borç <strong class="neg">{{ payable|tl }} ₺</strong></p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'contacts:export' %}?{{ querystring }}">{% icon "download" %}Excel'e aktar</a>
+    {% if can_edit %}<a class="btn btn-primary" href="{% url 'contacts:create' %}">{% icon "plus" %}Yeni cari</a>{% endif %}
+  </div>
+</div>
+<section class="sheet flush">
+  <form method="get" class="filters">
+    <div class="field grow"><label for="q">Ara</label><input id="q" name="q" value="{{ request.GET.q }}" placeholder="Ünvan, kod, telefon veya e-posta"></div>
+    <div class="field"><label for="tur">Tür</label><select id="tur" name="tur" class="js-autosubmit"><option value="">Tümü</option><option value="customer"{% if request.GET.tur == "customer" %} selected{% endif %}>Müşteriler</option><option value="supplier"{% if request.GET.tur == "supplier" %} selected{% endif %}>Tedarikçiler</option></select></div>
+    <div class="field"><label for="bakiye">Bakiye</label><select id="bakiye" name="bakiye" class="js-autosubmit"><option value="">Tümü</option><option value="alacak"{% if request.GET.bakiye == "alacak" %} selected{% endif %}>Alacaklı olduklarımız</option><option value="borc"{% if request.GET.bakiye == "borc" %} selected{% endif %}>Borçlu olduklarımız</option></select></div>
+    <button class="btn" type="submit">{% icon "search" %}Ara</button>
+  </form>
+  {% if page.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Cari</th><th>Tür</th><th>İletişim</th><th class="r">Satış</th><th class="r">Alış</th><th class="r">Bakiye</th></tr></thead>
+    <tbody>
+    {% for c in page %}
+    <tr>
+      <td><a class="row-link" href="{% url 'contacts:detail' c.pk %}">{{ c.name }}</a>{% if c.code %}<span class="sub data">{{ c.code }}</span>{% endif %}{% if not c.is_active %}<span class="sub">Pasif</span>{% endif %}</td>
+      <td><span class="tag tag-{{ c.kind }}">{{ c.get_kind_display }}</span></td>
+      <td>{{ c.phone|default:"" }}<span class="sub">{{ c.email|default:"" }}</span></td>
+      <td class="r num">{{ c.sales_total|tl }}</td>
+      <td class="r num">{{ c.purchase_total|tl }}</td>
+      <td class="r num {{ c.balance|sign_class }}"><strong>{{ c.balance|tl }} ₺</strong><span class="sub">{% if c.balance > 0 %}alacak{% elif c.balance < 0 %}borç{% else %}kapalı{% endif %}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% include "partials/pager.html" %}
+  {% else %}
+  <div class="empty">{% icon "users" %}<p>Henüz cari yok. Müşteri ve tedarikçilerinizi ekleyerek başlayın.</p>{% if can_edit %}<a class="btn btn-primary" href="{% url 'contacts:create' %}">{% icon "plus" %}İlk cariyi ekle</a>{% endif %}</div>
+  {% endif %}
+</section>
+{% endblock %}

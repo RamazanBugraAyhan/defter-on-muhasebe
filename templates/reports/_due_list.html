@@ -1,0 +1,11 @@
+{% load ui %}
+{% if items %}
+<table class="table"><tbody>
+{% for inv in items %}
+<tr>
+  <td><a class="row-link" href="{% url 'invoices:detail' inv.pk %}">{{ inv.contact.name }}</a><span class="sub data">{{ inv.number }}</span></td>
+  <td class="r"><span class="num">{{ inv.remaining|tl }} ₺</span><span class="sub {% if inv.is_overdue %}neg{% endif %}">{% if inv.is_overdue %}{{ inv.due_date|timesince:today }} gecikti{% else %}{{ inv.due_date|date:"d M" }}{% endif %}</span></td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">{{ empty }}</p>{% endif %}

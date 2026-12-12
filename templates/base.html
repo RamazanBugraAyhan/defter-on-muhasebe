@@ -1,0 +1,91 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="view-transition" content="same-origin">
+  <title>{% block title %}Defter{% endblock %} · Defter</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="{% static 'fonts/bricolage-grotesque-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/instrument-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ V }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% include "partials/icons.svg" %}
+{% include "partials/bg_lines.html" %}
+{% block shell %}
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="{% url 'reports:dashboard' %}"><b>Defter</b><span>ön muhasebe</span></a>
+    {% if company %}
+    <details class="company-switch">
+      <summary>{% icon "building-2" %}<span><span class="cs-name">{{ company.name }}</span><span class="cs-role">{{ membership.get_role_display }}</span></span>{% icon "chevron-down" %}</summary>
+      <div class="cs-menu">
+        {% for m in user.memberships.all %}{% if m.company_id != company.pk %}
+        <form method="post" action="{% url 'core:switch' m.company_id %}">{% csrf_token %}<button type="submit">{{ m.company.name }}</button></form>
+        {% endif %}{% endfor %}
+        <a href="{% url 'core:company_create' %}">+ Yeni şirket ekle</a>
+      </div>
+    </details>
+    {% endif %}
+    {% with u=request.resolver_match %}
+    <nav class="nav" aria-label="Ana menü">
+      <a href="{% url 'reports:dashboard' %}" class="{% if u.url_name == 'dashboard' %}on{% endif %}">{% icon "layout-dashboard" %}Genel durum</a>
+      <div class="nav-group">Satış ve alış</div>
+      <a href="{% url 'invoices:list' 'satis' %}" class="{% if u.kwargs.slug == 'satis' or invoice.kind == 'sales' %}on{% endif %}">{% icon "file-text" %}Satış faturaları</a>
+      <a href="{% url 'invoices:list' 'alis' %}" class="{% if u.kwargs.slug == 'alis' or invoice.kind == 'purchase' %}on{% endif %}">{% icon "file-input" %}Alış faturaları</a>
+      <a href="{% url 'contacts:list' %}" class="{% if u.app_name == 'contacts' %}on{% endif %}">{% icon "users" %}Cari hesaplar</a>
+      <a href="{% url 'products:list' %}" class="{% if u.app_name == 'products' %}on{% endif %}">{% icon "package" %}Ürün ve hizmetler</a>
+      <div class="nav-group">Para</div>
+      <a href="{% url 'finance:accounts' %}" class="{% if u.url_name == 'accounts' or u.url_name == 'transfer' or u.url_name == 'account_create' or u.url_name == 'account_edit' %}on{% endif %}">{% icon "landmark" %}Kasa ve bankalar</a>
+      <a href="{% url 'finance:transactions' %}" class="{% if u.url_name == 'transactions' or u.url_name == 'transaction_create' %}on{% endif %}">{% icon "arrow-left-right" %}Para hareketleri</a>
+      <div class="nav-group">Analiz</div>
+      <a href="{% url 'reports:center' %}" class="{% if u.url_name == 'center' %}on{% endif %}">{% icon "chart-column" %}Raporlar</a>
+      <a href="{% url 'finance:categories' %}" class="{% if u.url_name == 'categories' %}on{% endif %}">{% icon "tags" %}Gelir/gider kategorileri</a>
+      {% if is_owner %}
+      <div class="nav-group">Şirket</div>
+      <a href="{% url 'core:settings' %}" class="{% if u.url_name == 'settings' %}on{% endif %}">{% icon "settings" %}Şirket bilgileri</a>
+      <a href="{% url 'core:members' %}" class="{% if u.url_name == 'members' %}on{% endif %}">{% icon "user-cog" %}Kullanıcılar ve roller</a>
+      <a href="{% url 'core:audit' %}" class="{% if u.url_name == 'audit' %}on{% endif %}">{% icon "history" %}İşlem kayıtları</a>
+      {% endif %}
+    </nav>
+    {% endwith %}
+    <div class="side-foot">
+      <div class="user-line">{{ user.username }}</div>
+      <form method="get" action="{% url 'accounts:password_change' %}"><button type="submit">{% icon "key-round" %}Şifre değiştir</button></form>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">{% icon "log-out" %}Çıkış yap</button></form>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% if session_idle_seconds %}
+<dialog class="timeout-dialog" id="timeout-dialog" data-idle="{{ session_idle_seconds }}" data-keepalive="{% url 'accounts:keepalive' %}" data-login="{% url 'accounts:login' %}?zaman_asimi=1" aria-labelledby="timeout-title">
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <div class="timeout-ring"><span class="timeout-count" id="timeout-count">60</span><small>sn</small></div>
+    <h2 id="timeout-title">Oturumunuz kapanmak üzere</h2>
+    <p>Güvenliğiniz için {{ session_idle_minutes }} dakika boyunca işlem yapılmayan oturumlar kapatılır. Devam etmek istiyor musunuz?</p>
+    <div class="timeout-actions">
+      <button type="submit" class="btn btn-ghost">Çıkış yap</button>
+      <button type="button" class="btn btn-primary js-keepalive">Oturumu uzat</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+{% if messages %}
+<div class="toasts" role="status" aria-live="polite">
+  {% for message in messages %}
+  <div class="toast toast-{{ message.tags }}">{% if message.tags == "error" %}{% icon "circle-alert" %}{% else %}{% icon "check" %}{% endif %}<span>{{ message }}</span><button type="button" class="js-toast-close" aria-label="Kapat">{% icon "x" %}</button></div>
+  {% endfor %}
+</div>
+{% endif %}
+<script src="{% static 'vendor/gsap.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}?v={{ V }}"></script>
+<script src="{% static 'js/bg.js' %}?v={{ V }}"></script>
+<script src="{% static 'js/session.js' %}?v={{ V }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

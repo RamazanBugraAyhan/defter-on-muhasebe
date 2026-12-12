@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="head"><div><h1>{{ title }}</h1>
+<p>{% if kind == "collection" %}Müşteriden alınan parayı kaydedin. Faturaya bağlarsanız fatura otomatik "ödendi" olur.{% elif kind == "payment" %}Tedarikçiye yapılan ödemeyi kaydedin. Faturaya bağlarsanız fatura kapanır.{% elif kind == "expense" %}Faturasız giderleri (kira, maaş, banka masrafı gibi) kaydedin.{% else %}Faiz, iade gibi faturasız gelirleri kaydedin.{% endif %}</p></div></div>
+<form method="post" class="sheet medium" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  <div class="form-grid">
+    {% include "partials/field.html" with field=form.account %}
+    {% include "partials/field.html" with field=form.date %}
+    {% if kind == "collection" or kind == "payment" %}
+      {% include "partials/field.html" with field=form.contact %}
+      {% include "partials/field.html" with field=form.invoice %}
+    {% else %}
+      {% include "partials/field.html" with field=form.category %}
+      {% include "partials/field.html" with field=form.contact %}
+    {% endif %}
+    {% include "partials/field.html" with field=form.amount %}
+    {% include "partials/field.html" with field=form.method %}
+    {% include "partials/field.html" with field=form.description wide=True %}
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">Kaydet</button><a class="btn btn-ghost" href="{% url 'finance:transactions' %}">Vazgeç</a></div>
+</form>
+{% endblock %}

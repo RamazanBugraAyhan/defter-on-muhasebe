@@ -1,0 +1,11 @@
+{% load ui %}<tr class="line{% if f.DELETE.value %} removed{% endif %}">
+  <td class="c-product">{% for h in f.hidden_fields %}{{ h }}{% endfor %}{{ f.product }}{{ f.product.errors }}</td>
+  <td class="c-desc">{{ f.description }}{% if f.description.errors %}<ul class="errorlist">{% for e in f.description.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+  <td class="c-qty">{{ f.quantity }}{% if f.quantity.errors %}<ul class="errorlist">{% for e in f.quantity.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+  <td class="c-unit">{{ f.unit }}</td>
+  <td class="c-price">{{ f.unit_price }}{% if f.unit_price.errors %}<ul class="errorlist">{% for e in f.unit_price.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+  <td class="c-disc">{{ f.discount_rate }}</td>
+  <td class="c-vat">{{ f.vat_rate }}</td>
+  <td class="c-total line-total">0,00</td>
+  <td class="c-del"><span class="del-box">{{ f.DELETE }}</span><button type="button" class="icon-btn danger js-del" title="Kalemi sil">{% icon "trash-2" %}</button></td>
+</tr>

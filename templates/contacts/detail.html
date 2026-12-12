@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ contact.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>{{ contact.name }}</h1><p><span class="tag tag-{{ contact.kind }}">{{ contact.get_kind_display }}</span>{% if contact.code %} <span class="data muted">{{ contact.code }}</span>{% endif %}{% if not contact.is_active %} <span class="tag tag-cancelled">Pasif</span>{% endif %}</p></div>
+  <div class="actions">
+    {% if can_edit %}
+      {% if contact.is_customer %}<a class="btn btn-in" href="{% url 'invoices:create' 'satis' %}?cari={{ contact.pk }}">{% icon "plus" %}Satış faturası</a>
+      <a class="btn" href="{% url 'finance:transaction_create' 'collection' %}?cari={{ contact.pk }}">{% icon "hand-coins" %}Tahsilat</a>{% endif %}
+      {% if contact.is_supplier %}<a class="btn" href="{% url 'invoices:create' 'alis' %}?cari={{ contact.pk }}">{% icon "plus" %}Alış faturası</a>
+      <a class="btn" href="{% url 'finance:transaction_create' 'payment' %}?cari={{ contact.pk }}">{% icon "banknote" %}Ödeme</a>{% endif %}
+      <a class="icon-btn" href="{% url 'contacts:edit' contact.pk %}" title="Düzenle">{% icon "pencil" %}</a>
+      <a class="icon-btn danger" href="{% url 'contacts:delete' contact.pk %}" title="Sil">{% icon "trash-2" %}</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cols">
+  <section class="sheet flush">
+    <div class="sheet-head">
+      <h2>Hesap ekstresi</h2>
+      <div class="actions">
+        <form method="get" class="actions">
+          <input type="date" name="baslangic" value="{{ start|date:'Y-m-d' }}" aria-label="Başlangıç">
+          <input type="date" name="bitis" value="{{ end|date:'Y-m-d' }}" aria-label="Bitiş">
+          <button class="btn btn-sm" type="submit">Filtrele</button>
+        </form>
+        <a class="btn btn-sm" href="?{{ request.GET.urlencode }}&format=csv">{% icon "download" %}Excel</a>
+        <a class="btn btn-sm" href="{% url 'contacts:print' contact.pk %}?{{ request.GET.urlencode }}">{% icon "printer" %}Yazdır</a>
+      </div>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Tarih</th><th>İşlem</th><th>Belge</th><th class="r">Borç</th><th class="r">Alacak</th><th class="r">Bakiye</th></tr></thead>
+      <tbody>
+        <tr><td colspan="5" class="muted">Devir bakiyesi</td><td class="r num">{{ st.opening|tl }}</td></tr>
+        {% for r in st.rows %}
+        <tr>
+          <td class="num">{{ r.date|date:"d.m.Y" }}</td>
+          <td>{{ r.type }}{% if r.description %}<span class="sub">{{ r.description }}</span>{% endif %}</td>
+          <td>{% if r.is_invoice %}<a class="data" href="{% url 'invoices:detail' r.obj.pk %}">{{ r.ref }}</a>{% else %}<span class="muted">{{ r.ref }}</span>{% endif %}</td>
+          <td class="r num">{% if r.debit %}{{ r.debit|tl }}{% endif %}</td>
+          <td class="r num">{% if r.credit %}{{ r.credit|tl }}{% endif %}</td>
+          <td class="r num {{ r.balance|sign_class }}">{{ r.balance|tl }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="6" class="empty">Bu aralıkta hareket yok.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3">Toplam</td><td class="r num">{{ st.debit_total|tl }}</td><td class="r num">{{ st.credit_total|tl }}</td><td class="r num {{ st.closing|sign_class }}">{{ st.closing|tl }}</td></tr></tfoot>
+    </table></div>
+  </section>
+
+  <div class="stack">
+    <section class="sheet">
+      <span class="muted">Güncel bakiye</span>
+      <div class="doc-total-left"><span class="big {{ balance|sign_class }}">{{ balance|tl }} ₺</span></div>
+      <p class="muted">{% if balance > 0 %}{{ contact.name }} size borçlu.{% elif balance < 0 %}Siz {{ contact.name }} firmasına borçlusunuz.{% else %}Hesap kapalı.{% endif %}</p>
+      {% if open_invoices %}
+      <h3 class="mt">Açık faturalar</h3>
+      <ul class="ledger">{% for i in open_invoices %}<li><a class="k data" href="{% url 'invoices:detail' i.pk %}">{{ i.number }}</a><span class="muted">{{ i.due_date|date:"d.m.Y" }}</span><span class="v {% if i.is_overdue %}neg{% endif %}">{{ i.remaining|tl }} ₺</span></li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+    <section class="sheet">
+      <h2>Bilgiler</h2>
+      <dl class="info">
+        {% if contact.contact_person %}<dt>Yetkili</dt><dd>{{ contact.contact_person }}</dd>{% endif %}
+        {% if contact.phone %}<dt>Telefon</dt><dd>{{ contact.phone }}</dd>{% endif %}
+        {% if contact.email %}<dt>E-posta</dt><dd><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></dd>{% endif %}
+        {% if contact.tax_number %}<dt>Vergi</dt><dd>{{ contact.tax_office }} <span class="data">{{ contact.tax_number }}</span></dd>{% endif %}
+        {% if contact.iban %}<dt>IBAN</dt><dd class="data">{{ contact.iban }}</dd>{% endif %}
+        {% if contact.address or contact.city %}<dt>Adres</dt><dd>{{ contact.address }} {{ contact.city }}</dd>{% endif %}
+        <dt>Vade</dt><dd>{{ contact.payment_term_days }} gün</dd>
+        {% if contact.notes %}<dt>Not</dt><dd>{{ contact.notes|linebreaksbr }}</dd>{% endif %}
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Ürün ve hizmetler{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Ürün ve hizmetler</h1><p>Faturada seçtiğinizde fiyat, birim ve KDV otomatik dolar.</p></div>
+  {% if can_edit %}<div class="actions"><a class="btn btn-primary" href="{% url 'products:create' %}">{% icon "plus" %}Yeni ürün / hizmet</a></div>{% endif %}
+</div>
+<section class="sheet flush">
+  <form method="get" class="filters"><div class="field grow"><label for="q">Ara</label><input id="q" name="q" value="{{ q }}" placeholder="Ad veya kod"></div><button class="btn" type="submit">{% icon "search" %}Ara</button></form>
+  {% if page.object_list %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Ad</th><th>Tür</th><th>Birim</th><th class="r">Alış</th><th class="r">Satış</th><th class="r">KDV</th><th class="r">Satılan</th><th></th></tr></thead>
+    <tbody>{% for p in page %}
+      <tr><td><strong>{{ p.name }}</strong>{% if p.code %}<span class="sub data">{{ p.code }}</span>{% endif %}{% if not p.is_active %}<span class="sub">Pasif</span>{% endif %}</td>
+      <td>{{ p.get_kind_display }}</td><td>{{ p.unit_label }}</td>
+      <td class="r num">{{ p.purchase_price|tl }}</td><td class="r num">{{ p.sale_price|tl }}</td><td class="r num">%{{ p.vat_rate|qty }}</td>
+      <td class="r num">{{ p.sold_qty|default:0|qty }}</td>
+      <td class="r">{% if can_edit %}<div class="row-actions"><a class="icon-btn" href="{% url 'products:edit' p.pk %}" title="Düzenle">{% icon "pencil" %}</a><a class="icon-btn danger" href="{% url 'products:delete' p.pk %}" title="Sil">{% icon "trash-2" %}</a></div>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pager.html" %}
+  {% else %}<div class="empty">{% icon "package" %}<p>Henüz ürün veya hizmet yok.</p>{% if can_edit %}<a class="btn btn-primary" href="{% url 'products:create' %}">{% icon "plus" %}İlk ürünü ekle</a>{% endif %}</div>{% endif %}
+</section>
+{% endblock %}
