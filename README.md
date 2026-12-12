@@ -89,6 +89,9 @@ python manage.py test tests
 
 ## Üretime alırken
 
+PythonAnywhere'de ücretsiz yayınlama adımları: [PYTHONANYWHERE.md](PYTHONANYWHERE.md).
+
+
 `.env` içinde `DJANGO_DEBUG=0`, güçlü `DJANGO_SECRET_KEY`, yedeklenmiş `FILE_ENCRYPTION_KEY`, doğru `DJANGO_ALLOWED_HOSTS`; PostgreSQL, gunicorn + HTTPS'li nginx, giriş kilidi için Redis önbelleği ve `collectstatic`.
 
 ## 2. aşama (planlanan)

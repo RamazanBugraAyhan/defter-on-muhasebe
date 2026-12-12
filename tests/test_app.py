@@ -457,3 +457,28 @@ class SessionTimeoutTests(Base):
         r = self.client.get(reverse("reports:dashboard"))
         self.assertContains(r, 'id="timeout-dialog"')
         self.assertContains(r, "Oturumu uzat")
+
+
+class ClientIpTests(TestCase):
+    """Ters proxy arkasında (ör. PythonAnywhere) ziyaretçi IP'si yalnızca ayarlanan başlıktan okunur."""
+
+    def setUp(self):
+        from django.test import RequestFactory
+        self.rf = RequestFactory()
+
+    def test_header_ignored_when_not_configured(self):
+        from core.audit import client_ip
+        req = self.rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_X_REAL_IP="1.2.3.4")
+        self.assertEqual(client_ip(req), "10.0.0.1")
+
+    @override_settings(CLIENT_IP_HEADER="HTTP_X_REAL_IP")
+    def test_configured_header_used(self):
+        from core.audit import client_ip
+        req = self.rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_X_REAL_IP="1.2.3.4")
+        self.assertEqual(client_ip(req), "1.2.3.4")
+
+    @override_settings(CLIENT_IP_HEADER="HTTP_X_REAL_IP")
+    def test_invalid_header_falls_back(self):
+        from core.audit import client_ip
+        req = self.rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_X_REAL_IP="<script>")
+        self.assertEqual(client_ip(req), "10.0.0.1")

@@ -45,6 +45,14 @@ if not FILE_ENCRYPTION_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 
+# HTTPS ile yayınlanan adresler (ör. https://kullaniciadi.pythonanywhere.com).
+# Ters proxy arkasında form gönderimlerinin CSRF kontrolünden geçmesi için gerekir.
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+
+# Ters proxy gerçek ziyaretçi IP'sini bir başlıkta iletiyorsa onun adı (ör. PythonAnywhere: HTTP_X_REAL_IP).
+# Boşsa REMOTE_ADDR kullanılır. Yalnızca proxy'nin kendisinin yazdığı bir başlık girilmelidir.
+CLIENT_IP_HEADER = os.environ.get("DJANGO_CLIENT_IP_HEADER", "").strip()
+
 
 def _lan_addresses() -> list[str]:
     """Bu bilgisayarın yerel ağ (Wi-Fi/Ethernet) IPv4 adresleri; ilki internete çıkan asıl ağ kartıdır."""

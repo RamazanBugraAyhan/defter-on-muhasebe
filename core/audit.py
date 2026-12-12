@@ -1,4 +1,7 @@
+import ipaddress
 import logging
+
+from django.conf import settings
 
 from .models import AuditLog
 
@@ -6,7 +9,14 @@ logger = logging.getLogger("security")
 
 
 def client_ip(request):
-    # Ters proxy arkasında çalışılıyorsa güvenilir proxy'nin başlığı ayrıca yapılandırılmalıdır.
+    # Ters proxy arkasında gerçek IP, ayarlarda adı verilen güvenilir başlıktan okunur (CLIENT_IP_HEADER).
+    header = getattr(settings, "CLIENT_IP_HEADER", "")
+    if header:
+        value = request.META.get(header, "").split(",")[0].strip()
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            pass
     return request.META.get("REMOTE_ADDR")
 
 
