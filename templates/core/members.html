@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui static %}
 {% block title %}Kullanıcılar ve roller{% endblock %}
 {% block content %}
 <div class="head"><div><h1>Kullanıcılar ve roller</h1><p>Yönetici her şeyi yapar. Muhasebeci kayıt girer ama kullanıcı ve şirket ayarlarına dokunamaz. Görüntüleyici sadece okur.</p></div></div>
@@ -17,7 +17,7 @@
           </form>
         </td>
         <td class="muted">{{ m.created_at|date:"d.m.Y" }}</td>
-        <td class="r">{% if m.user != user %}<form method="post" action="{% url 'core:member_remove' m.pk %}">{% csrf_token %}<button class="icon-btn danger" type="submit" title="Şirketten çıkar">{% icon "trash-2" %}</button></form>{% else %}<span class="tag tag-role">Siz</span>{% endif %}</td>
+        <td class="r">{% if m.user != user %}<form method="post" action="{% url 'core:member_remove' m.pk %}">{% csrf_token %}<button class="icon-btn danger" type="submit" title="Kullanıcıyı sil">{% icon "trash-2" %}</button></form>{% else %}<span class="tag tag-role">Siz</span>{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>
@@ -27,9 +27,12 @@
     <h2>Kullanıcı ekle</h2>
     <p class="muted lead">Geçici şifreyi kullanıcıya güvenli bir yoldan iletin; ilk girişte değiştirmesini isteyin.</p>
     <form method="post" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% elif form.errors %}<div class="errorlist nonfield" role="alert">Kullanıcı eklenemedi. Kırmızı işaretli alanları düzeltin.</div>{% endif %}
       {% for field in form %}{% include "partials/field.html" %}{% endfor %}
       <button class="btn btn-primary" type="submit">{% icon "plus" %}Kullanıcıyı ekle</button>
     </form>
   </section>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/password_rules.js' %}?v={{ V }}"></script>{% endblock %}

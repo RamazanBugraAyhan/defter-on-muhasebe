@@ -85,13 +85,26 @@ def member_role(request, pk):
 @company_required("owner")
 @require_POST
 def member_remove(request, pk):
+    """Kullanıcıyı şirketten çıkarır. Başka şirkette üyeliği yoksa hesabı da tamamen silinir,
+    böylece aynı kullanıcı adı / e-posta yeniden kullanılabilir. İşlem kayıtları korunur (kullanıcı alanı boşalır)."""
     membership = get_object_or_404(Membership, pk=pk, company=request.company)
-    if membership.is_owner and not _other_owner_exists(membership):
+    member = membership.user
+    if member == request.user:
+        messages.error(request, "Kendinizi silemezsiniz.")
+    elif membership.is_owner and not _other_owner_exists(membership):
         messages.error(request, "Son yönetici kaldırılamaz.")
     else:
-        log_action(request, AuditLog.Action.MEMBER, f"kullanıcı çıkarıldı: {membership.user.username}")
-        membership.delete()
-        messages.success(request, "Kullanıcı şirketten çıkarıldı.")
+        with transaction.atomic():
+            membership.delete()
+            other_companies = member.memberships.exists()
+            if other_companies or member.is_staff or member.is_superuser:
+                log_action(request, AuditLog.Action.MEMBER, f"kullanıcı şirketten çıkarıldı: {member.username}")
+                messages.success(request, f"{member.username} bu şirketten çıkarıldı. Başka bir şirkette de üyeliği olduğu için hesabı silinmedi.")
+            else:
+                username = member.username
+                member.delete()
+                log_action(request, AuditLog.Action.DELETE, f"kullanıcı silindi: {username}")
+                messages.success(request, f"{username} silindi. Bu kullanıcı adı ve e-posta artık yeniden kullanılabilir.")
     return redirect("core:members")
 
 

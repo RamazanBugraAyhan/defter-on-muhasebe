@@ -604,3 +604,60 @@ class PasswordRuleMessageTests(Base):
         r = self.client.post(reverse("accounts:password_change"), {
             "old_password": "yanlis", "new_password1": "Yeni-Guclu-2026!", "new_password2": "Yeni-Guclu-2026!"})
         self.assertIn("Mevcut şifreniz yanlış", " ".join(r.context["form"].errors["old_password"]))
+
+
+class MemberManagementTests(Base):
+    """Yöneticinin kullanıcı ekleme formu: şifre uyarıları, tekil e-posta, silinen kullanıcının adı yeniden kullanılabilir."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.alice)
+
+    def _add(self, username="yeni", email="yeni@example.com", password=PASSWORD, role="viewer"):
+        return self.client.post(reverse("core:members"), {"username": username, "email": email, "password": password, "role": role})
+
+    def test_weak_password_error_visible_on_password_field(self):
+        r = self._add(password="12345678")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username="yeni").exists())
+        self.assertIn("çok yaygın", " ".join(r.context["form"].errors["password"]))
+        self.assertContains(r, "çok yaygın")
+        self.assertContains(r, "Kullanıcı eklenemedi.")
+        self.assertContains(r, "data-pw-rules")
+        self.assertContains(r, "password_rules.js")
+
+    def test_duplicate_email_rejected_case_insensitive(self):
+        r = self._add(email="A@Example.com")
+        self.assertContains(r, "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var.")
+        self.assertFalse(User.objects.filter(username="yeni").exists())
+
+    def test_register_duplicate_email_rejected(self):
+        self.client.logout()
+        r = self.client.post(reverse("accounts:register"), {"company_name": "X", "username": "veli", "email": "B@EXAMPLE.com",
+                                                            "password1": "Guclu-Sifre-2026!", "password2": "Guclu-Sifre-2026!"})
+        self.assertContains(r, "Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var.")
+
+    def test_removed_member_deleted_and_name_reusable(self):
+        self._add()
+        user = User.objects.get(username="yeni")
+        AuditLog.objects.create(company=self.ca, user=user, action=AuditLog.Action.CREATE, detail="yeni-kaydi")
+        m = Membership.objects.get(user=user, company=self.ca)
+        r = self.client.post(reverse("core:member_remove", args=[m.pk]), follow=True)
+        self.assertContains(r, "silindi")
+        self.assertFalse(User.objects.filter(username="yeni").exists())
+        self.assertTrue(AuditLog.objects.filter(detail="yeni-kaydi", user__isnull=True).exists())  # kayıt korunur
+        self.assertRedirects(self._add(), reverse("core:members"))  # aynı ad ve e-posta yeniden eklenebilir
+
+    def test_member_of_other_company_only_removed(self):
+        Membership.objects.create(user=self.bob, company=self.ca, role="viewer")
+        m = Membership.objects.get(user=self.bob, company=self.ca)
+        r = self.client.post(reverse("core:member_remove", args=[m.pk]), follow=True)
+        self.assertContains(r, "hesabı silinmedi")
+        self.assertTrue(User.objects.filter(pk=self.bob.pk).exists())
+        self.assertTrue(Membership.objects.filter(user=self.bob, company=self.cb).exists())
+        self.assertFalse(Membership.objects.filter(user=self.bob, company=self.ca).exists())
+
+    def test_cannot_remove_member_of_other_company(self):
+        m = Membership.objects.get(user=self.bob, company=self.cb)
+        self.assertEqual(self.client.post(reverse("core:member_remove", args=[m.pk])).status_code, 404)
+        self.assertTrue(User.objects.filter(pk=self.bob.pk).exists())

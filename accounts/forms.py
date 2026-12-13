@@ -1,7 +1,8 @@
 from django import forms
-from django.contrib.auth import password_validation
 from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
 from django.contrib.auth.models import User
+
+from core.forms import email_taken, password_rules
 
 
 class PasswordRulesMixin:
@@ -17,10 +18,7 @@ class PasswordRulesMixin:
         super().__init__(*args, **kwargs)
         first, second = self.fields[self.password_field], self.fields[self.confirm_field]
         first.help_text = ""
-        first.rules = [
-            {"code": type(v).__name__, "text": v.get_help_text(), "min": getattr(v, "min_length", "")}
-            for v in password_validation.get_default_password_validators()
-        ]
+        first.rules = password_rules()
         second.help_text = ""
         self.error_messages = {**self.error_messages, "password_mismatch": "İki şifre birbirinin aynısı değil."}
 
@@ -44,8 +42,8 @@ class RegisterForm(PasswordRulesMixin, UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("Bu e-posta adresi zaten kayıtlı.")
+        if email_taken(email):
+            raise forms.ValidationError("Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var.")
         return email
 
 

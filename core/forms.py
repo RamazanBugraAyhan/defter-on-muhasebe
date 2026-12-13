@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.models import User
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.password_validation import get_default_password_validators, validate_password
 
 from .models import Company, Membership
 
@@ -43,11 +43,28 @@ class CompanyForm(forms.ModelForm):
         return validate_iban(self.cleaned_data.get("iban"))
 
 
+def password_rules():
+    """Şifre alanının altında listelenen kurallar (partials/field.html, static/js/password_rules.js)."""
+    return [{"code": type(v).__name__, "text": v.get_help_text(), "min": getattr(v, "min_length", "")}
+            for v in get_default_password_validators()]
+
+
+def email_taken(email, exclude_user=None):
+    qs = User.objects.filter(email__iexact=email)
+    if exclude_user is not None:
+        qs = qs.exclude(pk=exclude_user.pk)
+    return qs.exists()
+
+
 class MemberCreateForm(forms.Form):
     username = forms.CharField(label="Kullanıcı adı", max_length=150)
     email = forms.EmailField(label="E-posta")
-    password = forms.CharField(label="Geçici şifre", widget=forms.PasswordInput, help_text="Kullanıcıya güvenli bir yoldan iletin.")
+    password = forms.CharField(label="Geçici şifre", widget=forms.PasswordInput, strip=False, help_text="Kullanıcıya güvenli bir yoldan iletin.")
     role = forms.ChoiceField(label="Rol", choices=Membership.Role.choices)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password"].rules = password_rules()
 
     def clean_username(self):
         username = self.cleaned_data["username"]
@@ -55,10 +72,19 @@ class MemberCreateForm(forms.Form):
             raise forms.ValidationError("Bu kullanıcı adı alınmış.")
         return username
 
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if email_taken(email):
+            raise forms.ValidationError("Bu e-posta adresiyle kayıtlı bir kullanıcı zaten var.")
+        return email
+
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("password"):
-            validate_password(cleaned["password"], User(username=cleaned.get("username", ""), email=cleaned.get("email", "")))
+            try:
+                validate_password(cleaned["password"], User(username=cleaned.get("username", ""), email=cleaned.get("email", "")))
+            except forms.ValidationError as e:
+                self.add_error("password", e)  # hata şifre alanının altında görünsün
         return cleaned
 
 
