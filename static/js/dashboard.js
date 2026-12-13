@@ -14,7 +14,7 @@
   }
   document.querySelectorAll("[data-count]").forEach(function (el, i) { Defter.countUp(el, reduce ? 0 : 0.15 + i * 0.07); });
   document.querySelectorAll(".bar-list .fill").forEach(function (el) {
-    var p = parseFloat(el.getAttribute("data-w")) || 0;
+    var p = parseFloat(String(el.getAttribute("data-w")).replace(",", ".")) || 0;
     el.style.transform = "scaleX(" + p + ")";
     if (typeof gsap !== "undefined" && !reduce) gsap.from(el, { scaleX: 0, duration: 0.8, delay: 0.5, ease: "power3.out" });
   });

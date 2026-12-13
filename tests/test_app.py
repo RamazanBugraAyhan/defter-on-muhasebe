@@ -346,6 +346,17 @@ class ReportTests(Base):
         aging = rs.aging(self.ca, "sales")
         self.assertEqual(aging[2]["amount"], Decimal("240.00"))
 
+    def test_dashboard_expense_bars_and_vat_label(self):
+        """Gider çubukları toplam içindeki paya göre ve ondalık noktayla yazılır (tr yereli virgül koymasın)."""
+        self.invoice(kind="purchase", lines=(("B", "1", "400", "0", "20"),))
+        other = Category.objects.filter(company=self.ca, kind="expense").exclude(pk=self.cat(self.ca, "expense").pk).first()
+        Transaction.objects.create(company=self.ca, kind="expense", account=self.bank, category=other, amount=Decimal("100"))
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("reports:dashboard"))
+        self.assertContains(r, 'data-w="0.8"')
+        self.assertContains(r, 'data-w="0.2"')
+        self.assertContains(r, "KDV hariç")
+
     def test_month_starts_cross_year(self):
         self.assertEqual(rs.month_starts(datetime.date(2026, 2, 10), 3), [datetime.date(2025, 12, 1), datetime.date(2026, 1, 1), datetime.date(2026, 2, 1)])
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static ui %}
+{% load static ui l10n %}
 {% block title %}Genel durum{% endblock %}
 {% block content %}
 <div class="head">
@@ -63,7 +63,7 @@
       <li><span class="k">{% icon "banknote" %}Ödenen</span><span class="v neg">{{ month.payments|tl }} ₺</span></li>
       <li><span class="k">{% icon "receipt" %}Masraflar</span><span class="v neg">{{ month.expenses|tl }} ₺</span></li>
     </ul>
-    <div class="sheet-head mt"><h2>Bu yıl kâr-zarar</h2><a href="{% url 'reports:center' %}" class="muted">Ayrıntılı rapor</a></div>
+    <div class="sheet-head mt"><h2>Bu yıl kâr-zarar</h2><span class="muted">KDV hariç · <a href="{% url 'reports:center' %}" class="muted">Ayrıntılı rapor</a></span></div>
     <ul class="ledger">
       <li><span class="k">Gelirler</span><span class="v">{{ pl.income_total|tl }} ₺</span></li>
       <li><span class="k">Giderler</span><span class="v">{{ pl.expense_total|tl }} ₺</span></li>
@@ -96,7 +96,7 @@
     <div class="sheet-head"><h2>Giderler nereye gidiyor?</h2><span class="muted">Bu yıl</span></div>
     {% if expense_list %}
     <ul class="bar-list">
-      {% for e in expense_list %}<li><div class="row"><span>{{ e.name }}</span><span class="num">{{ e.value|tl:0 }} ₺ <span class="muted">%{{ e.pct }}</span></span></div><div class="track"><div class="fill" data-w="{{ e.w }}"></div></div></li>{% endfor %}
+      {% for e in expense_list %}<li><div class="row"><span>{{ e.name }}</span><span class="num">{{ e.value|tl:0 }} ₺ <span class="muted">%{{ e.pct }}</span></span></div><div class="track"><div class="fill" data-w="{{ e.w|unlocalize }}"></div></div></li>{% endfor %}
     </ul>
     {% else %}<p class="muted">Henüz gider kaydı yok.</p>{% endif %}
     {% if top_customers %}

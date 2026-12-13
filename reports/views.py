@@ -49,11 +49,10 @@ def dashboard(request):
 
 
 def _with_ratio(d, limit=7):
-    """Gider listesindeki çubuk genişlikleri (en büyüğe oran) ve yüzdeler."""
+    """Gider listesi: yüzde ve çubuk genişliği (toplam içindeki pay, 0–1 arası)."""
     items = list(zip(d["labels"], d["values"]))[:limit]
-    top = items[0][1] if items else 0
     total = sum(d["values"]) or 1
-    return [{"name": n, "value": v, "w": round(v / top, 4) if top else 0, "pct": round(v / total * 100)} for n, v in items]
+    return [{"name": n, "value": v, "w": round(v / total, 4), "pct": round(v / total * 100)} for n, v in items]
 
 
 PRESETS = {
