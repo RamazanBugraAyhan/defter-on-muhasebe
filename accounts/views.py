@@ -17,7 +17,7 @@ from core.models import AuditLog, Company
 from core.setup import start_company
 
 from . import ratelimit
-from .forms import RegisterForm
+from .forms import RegisterForm, SecurePasswordChangeForm
 
 
 def _target_user(username):
@@ -62,6 +62,7 @@ class SecureLoginView(LoginView):
 
 class SecurePasswordChangeView(PasswordChangeView):
     template_name = "accounts/password_change.html"
+    form_class = SecurePasswordChangeForm
     success_url = reverse_lazy("reports:dashboard")
 
     def form_valid(self, form):

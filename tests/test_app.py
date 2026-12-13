@@ -546,3 +546,61 @@ class AuditLogPageTests(Base):
         self.assertNotContains(r, "gizli-b-kaydi")
         self.assertNotContains(r, "yok-boyle-biri")
         self.assertNotContains(r, "Başarısız giriş")
+
+
+class PasswordRuleMessageTests(Base):
+    """Zayıf şifre reddedilince kullanıcı nedenini şifre alanının altında ve formun üstünde görür."""
+
+    def _register(self, password, password2=None, username="veli"):
+        return self.client.post(reverse("accounts:register"), {
+            "company_name": "Yeni Ltd", "username": username, "email": "veli@example.com",
+            "password1": password, "password2": password if password2 is None else password2})
+
+    def test_weak_numeric_password_shows_reasons_under_password_field(self):
+        r = self._register("12345678")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(User.objects.filter(username="veli").exists())
+        errors = r.context["form"].errors
+        self.assertNotIn("password2", errors)
+        msgs = " ".join(errors["password1"])
+        self.assertIn("En az 10 karakter", msgs)
+        self.assertIn("çok yaygın", msgs)
+        self.assertIn("yalnızca rakamlardan", msgs)
+        self.assertContains(r, "Hesap oluşturulamadı.")
+        self.assertContains(r, 'role="alert"')
+
+    def test_password_similar_to_username(self):
+        r = self._register("velikaya2026x", username="velikaya2026")
+        self.assertIn("benziyor", " ".join(r.context["form"].errors["password1"]))
+
+    def test_mismatch_shown_in_turkish(self):
+        r = self._register("Guclu-Sifre-2026!", "Baska-Sifre-2026!")
+        self.assertIn("aynısı değil", " ".join(r.context["form"].errors["password2"]))
+
+    def test_rules_listed_before_submit(self):
+        r = self.client.get(reverse("accounts:register"))
+        self.assertContains(r, "data-pw-rules")
+        self.assertContains(r, "En az 10 karakter")
+        self.assertContains(r, "Yalnızca rakam olmamalı")
+        self.assertContains(r, "password_rules.js")
+
+    def test_strong_password_registers(self):
+        r = self._register("Guclu-Sifre-2026!")
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(User.objects.filter(username="veli").exists())
+
+    def test_password_change_shows_reasons(self):
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("accounts:password_change"))
+        self.assertContains(r, "data-pw-rules")
+        r = self.client.post(reverse("accounts:password_change"), {
+            "old_password": PASSWORD, "new_password1": "12345678", "new_password2": "12345678"})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("çok yaygın", " ".join(r.context["form"].errors["new_password1"]))
+        self.assertContains(r, "Şifre değiştirilemedi.")
+
+    def test_password_change_wrong_old_password(self):
+        self.client.force_login(self.alice)
+        r = self.client.post(reverse("accounts:password_change"), {
+            "old_password": "yanlis", "new_password1": "Yeni-Guclu-2026!", "new_password2": "Yeni-Guclu-2026!"})
+        self.assertIn("Mevcut şifreniz yanlış", " ".join(r.context["form"].errors["old_password"]))

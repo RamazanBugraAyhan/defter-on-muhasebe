@@ -158,6 +158,11 @@ input[type=number] { font-family: var(--f-data); font-size: .9rem; }
 .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; }
 .helptext, .help { display: block; font-size: .8rem; color: var(--ink-3); margin-top: 4px; }
 .errorlist { list-style: none; margin: 5px 0 0; padding: 0; color: var(--out); font-size: .84rem; font-weight: 500; }
+.pw-rules { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: .8rem; color: var(--ink-3); }
+.pw-rules li { display: flex; align-items: center; gap: 7px; transition: color var(--t-quick) var(--ease); }
+.pw-rules li::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; transition: background var(--t-quick) var(--ease); }
+.pw-rules li.ok { color: var(--in); } .pw-rules li.ok::before { background: currentColor; }
+.pw-rules li.bad { color: var(--out); } .pw-rules li.bad::before { background: currentColor; }
 .errorlist.nonfield { background: var(--out-soft); padding: 10px 12px; border-radius: var(--r-s); margin-bottom: 14px; }
 .has-error input, .has-error select, .has-error textarea { border-color: var(--out); }
 .form-actions { display: flex; gap: 8px; padding-top: 6px; }
