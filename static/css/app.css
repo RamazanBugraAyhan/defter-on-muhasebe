@@ -139,6 +139,9 @@ main > .sheet + .sheet, form > .sheet + .sheet { margin-top: 18px; }
 .tag-overdue, .tag-out, .tag-supplier { color: var(--out); background: var(--out-soft); }
 .tag-cancelled { color: var(--ink-3); background: var(--rule-2); text-decoration: line-through; }
 .tag-role { color: var(--stamp-ink); background: var(--stamp-soft); }
+.tag-alert { color: var(--out); background: var(--out-soft); }
+.table tr.row-alert td { background: color-mix(in srgb, var(--out-soft) 55%, transparent); }
+.table tr.row-alert td:first-child { box-shadow: inset 3px 0 0 var(--out); }
 
 /* ---------- formlar ---------- */
 label { display: block; font-weight: 600; font-size: .86rem; margin-bottom: 5px; color: var(--ink); }

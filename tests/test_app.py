@@ -493,3 +493,56 @@ class ClientIpTests(TestCase):
         from core.audit import client_ip
         req = self.rf.get("/", REMOTE_ADDR="10.0.0.1", HTTP_X_REAL_IP="<script>")
         self.assertEqual(client_ip(req), "10.0.0.1")
+
+
+class AuditLogPageTests(Base):
+    """Yönetici, üyelerin giriş / başarısız giriş / kilit kayıtlarını İşlem kayıtları sayfasında görür."""
+
+    def _fail(self, username, n=1):
+        for _ in range(n):
+            self.client.post(reverse("accounts:login"), {"username": username, "password": "yanlis-sifre"})
+
+    def test_failed_login_records_target_user(self):
+        self._fail("alice")
+        log = AuditLog.objects.get(action=AuditLog.Action.LOGIN_FAILED)
+        self.assertEqual(log.user, self.alice)
+        self.assertIsNone(log.company)
+
+    def test_unknown_username_has_no_user(self):
+        self._fail("yok-boyle-biri")
+        self.assertIsNone(AuditLog.objects.get(action=AuditLog.Action.LOGIN_FAILED).user)
+
+    def test_owner_sees_member_failed_and_locked_attempts(self):
+        from django.conf import settings
+        self._fail("alice", settings.LOGIN_MAX_ATTEMPTS + 1)
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("core:audit"))
+        self.assertContains(r, "Başarısız giriş")
+        self.assertContains(r, "Kilitli hesaba giriş denemesi")
+        self.assertContains(r, "tag-alert")
+        self.assertContains(r, "row-alert")
+
+    def test_owner_sees_member_login(self):
+        self.client.post(reverse("accounts:login"), {"username": "alice", "password": PASSWORD})
+        self.client.get(reverse("reports:dashboard"))
+        r = self.client.get(reverse("core:audit"))
+        self.assertTrue(any(a.action == AuditLog.Action.LOGIN for a in r.context["items"]))
+
+    def test_old_records_without_user_matched_by_username(self):
+        AuditLog.objects.create(action=AuditLog.Action.LOGIN_FAILED, detail="kullanıcı adı: alice", ip_address="1.2.3.4")
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("core:audit"))
+        self.assertContains(r, "1.2.3.4")
+
+    def test_other_company_attempts_not_visible(self):
+        self._fail("bob", 3)
+        AuditLog.objects.create(action=AuditLog.Action.LOGIN_FAILED, detail="kullanıcı adı: bob", ip_address="9.9.9.9")
+        AuditLog.objects.create(company=self.cb, user=self.bob, action=AuditLog.Action.CREATE, detail="gizli-b-kaydi")
+        self._fail("yok-boyle-biri")
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("core:audit"))
+        self.assertNotContains(r, "bob")
+        self.assertNotContains(r, "9.9.9.9")
+        self.assertNotContains(r, "gizli-b-kaydi")
+        self.assertNotContains(r, "yok-boyle-biri")
+        self.assertNotContains(r, "Başarısız giriş")

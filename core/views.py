@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -94,7 +95,31 @@ def member_remove(request, pk):
     return redirect("core:members")
 
 
+# Giriş öncesi/sonrası oluşan kayıtlar şirketsiz yazılır (o anda seçili şirket yoktur).
+SESSION_ACTIONS = [AuditLog.Action.LOGIN, AuditLog.Action.LOGOUT, AuditLog.Action.LOGIN_FAILED,
+                   AuditLog.Action.LOGIN_LOCKED, AuditLog.Action.TIMEOUT]
+ALERT_ACTIONS = {AuditLog.Action.LOGIN_FAILED, AuditLog.Action.LOGIN_LOCKED}
+
+
+def company_audit_logs(company):
+    """Şirketin kayıtları + şirket üyelerinin şirketsiz giriş/çıkış/başarısız giriş/kilit kayıtları.
+
+    Başka şirketin kayıtları gelmez: şirketsiz kayıtlardan yalnızca bu şirketin üyelerine ait olanlar alınır.
+    Eski başarısız giriş kayıtlarında kullanıcı boştur; onlar "kullanıcı adı: X" ayrıntısından eşleşir.
+    """
+    member_ids = list(Membership.objects.filter(company=company).values_list("user_id", flat=True))
+    usernames = User.objects.filter(pk__in=member_ids).values_list("username", flat=True)
+    sessionless = Q(company__isnull=True, action__in=SESSION_ACTIONS)
+    return AuditLog.objects.filter(
+        Q(company=company)
+        | (sessionless & Q(user_id__in=member_ids))
+        | (sessionless & Q(user__isnull=True, action__in=ALERT_ACTIONS, detail__in=[f"kullanıcı adı: {u}" for u in usernames]))
+    ).select_related("user")
+
+
 @company_required("owner")
 def audit_log(request):
-    items = AuditLog.objects.filter(company=request.company).select_related("user")[:300]
-    return render(request, "core/audit_log.html", {"items": items})
+    items = list(company_audit_logs(request.company)[:300])
+    for a in items:
+        a.is_alert = a.action in ALERT_ACTIONS
+    return render(request, "core/audit_log.html", {"items": items, "alert_count": sum(a.is_alert for a in items)})

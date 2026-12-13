@@ -4,7 +4,7 @@ Güvenlik: hatalı girişler sayılır (ratelimit.py), her giriş/çıkış işl
 """
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.db import transaction
 from django.http import JsonResponse
@@ -20,6 +20,16 @@ from . import ratelimit
 from .forms import RegisterForm
 
 
+def _target_user(username):
+    """Denenen kullanıcı adı gerçek bir hesaba aitse o hesap (kayıt, yöneticinin işlem kayıtlarında görünsün diye).
+
+    Saldırgana hiçbir şey gösterilmez; yalnızca işlem kaydına yazılır.
+    """
+    if not username:
+        return None
+    return get_user_model().objects.filter(username=username).first()
+
+
 class SecureLoginView(LoginView):
     """Django'nun giriş ekranı + kaba kuvvet kilidi + işlem kaydı."""
 
@@ -30,7 +40,7 @@ class SecureLoginView(LoginView):
         username = request.POST.get("username", "")
         # 5 hatalı denemeden sonra şifre doğru olsa bile 15 dk giriş yapılamaz
         if ratelimit.is_locked(username, client_ip(request)):
-            log_action(request, AuditLog.Action.LOGIN_LOCKED, f"kullanıcı adı: {username}")
+            log_action(request, AuditLog.Action.LOGIN_LOCKED, f"kullanıcı adı: {username}", user=_target_user(username))
             form = self.get_form()
             form.add_error(None, "Çok fazla başarısız deneme. Lütfen 15 dakika sonra tekrar deneyin.")
             return self.render_to_response(self.get_context_data(form=form))
@@ -46,7 +56,7 @@ class SecureLoginView(LoginView):
     def form_invalid(self, form):
         username = self.request.POST.get("username", "")
         ratelimit.register_failure(username, client_ip(self.request))
-        log_action(self.request, AuditLog.Action.LOGIN_FAILED, f"kullanıcı adı: {username}")
+        log_action(self.request, AuditLog.Action.LOGIN_FAILED, f"kullanıcı adı: {username}", user=_target_user(username))
         return super().form_invalid(form)
 
 
